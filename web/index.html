@@ -18,12 +18,31 @@
   </style>
   <script>
     // Колір смуги з годинником телефона: такий самий, як верх екрана в додатку.
-    window.dobaTint = (c) => {
+    // iOS 26+ не читає theme-color і перевіряє колір сторінки лише тоді, коли
+    // вгорі з'являється чи зникає елемент, тому на мить показуємо там смужку.
+    let sky = '#7FBBD6';
+    const resample = () => {
+      const s = document.createElement('div');
+      s.style.cssText = 'position:fixed;top:0;left:0;right:0;height:16px;pointer-events:none;z-index:2147483647;background-color:' + sky;
+      document.body.append(s);
+      setTimeout(() => s.remove(), 600);
+    };
+    const paint = (c) => {
+      sky = c;
       document.querySelector('meta[name=theme-color]').content = c;
       document.documentElement.style.setProperty('--sky', c);
-      try { localStorage.setItem('doba_tint', c); } catch (e) {}
+      if (document.body) { document.body.style.backgroundColor = c; resample(); }
     };
-    try { const c = localStorage.getItem('doba_tint'); if (c) dobaTint(c); } catch (e) {}
+    window.dobaTint = (c, plan) => {
+      paint(c);
+      try { localStorage.setItem('doba_sky', plan); } catch (e) {}
+    };
+    // Одразу при запуску: колір неба для цієї години.
+    try {
+      const plan = (localStorage.getItem('doba_sky') || '').split(','), t = new Date();
+      paint(plan[Math.floor((t.getHours() * 60 + t.getMinutes()) / 15)] || sky);
+    } catch (e) {}
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resample(); });
   </script>
 </head>
 <body>

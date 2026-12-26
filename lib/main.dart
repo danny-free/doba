@@ -139,11 +139,19 @@ external JSFunction? get _tintFn;
 String? _tinted;
 void tint(BuildContext context, Color c) {
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-  final hex = '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
-  if (hex == _tinted) return;
-  _tinted = hex;
-  _tintFn?.callAsFunction(null, hex.toJS);
+  final hex = _hex(c);
+  final key = '$hex ${prefs.theme} ${DateTime.now().day}';
+  if (key == _tinted) return;
+  _tinted = key;
+  // Кольори неба на всю добу, щоб наступний запуск одразу мав правильний.
+  final plan = [
+    for (var m = 0; m < kDay; m += 15) _hex(Heaven.of(m).top),
+  ].join(',');
+  _tintFn?.callAsFunction(null, hex.toJS, plan.toJS);
 }
+
+String _hex(Color c) =>
+    '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 const List<String> kTemplates = ['Будній', 'Вихідний', 'Свій'];
 
@@ -431,6 +439,7 @@ class _HomePageState extends State<HomePage>
 
   Task? selected;
   int now = _readClock();
+  DateTime today = _date(0);
 
   /// Шар, який зараз на великому кільці.
   DayPlan get cur => showFact ? fact : plan;
@@ -584,12 +593,14 @@ class _HomePageState extends State<HomePage>
     )..forward();
     ticker = Timer.periodic(const Duration(seconds: 10), (_) {
       final n = _readClock();
-      if (n == now) return;
-      _remind(n < now ? -1 : now, n);
-      // Опівночі, якщо відкрито сьогодні, переходимо на новий день.
-      final follow = n < now && day == _date(-1);
+      final date = _date(0), turned = date != today;
+      if (n == now && !turned) return;
+      _remind(turned ? -1 : now, n);
+      // Настала нова доба: якщо було відкрито сьогодні, переходимо на неї.
+      final follow = turned && day == today;
       setState(() {
         now = n;
+        today = date;
         if (follow) _open(_date(0));
       });
     });
@@ -1774,46 +1785,60 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _themeCard() => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
-        decoration: BoxDecoration(
-          color: sky.surface,
-          borderRadius: BorderRadius.circular(24),
+  Widget _themeCard() => _card('Тема', [
+        _toggle('Автоматично', prefs.theme == 'auto',
+            (v) => prefs.theme = v ? 'auto' : _shown),
+        Text(
+          prefs.theme == 'auto'
+              ? 'Вдень світла, після заходу сонця темна'
+              : 'Завжди ${_shown == 'light' ? 'світла' : 'темна'}',
+          style: ts(13, FontWeight.w500, sky.muted),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Тема', style: ts(17, FontWeight.w700, sky.ink)), Text(prefs.theme == 'auto' ? 'Небо живе разом із часом' : 'Торкнись ще раз, і небо оживе', style: ts(13, FontWeight.w500, sky.muted))]),
-            ),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: sky.track,
-                borderRadius: BorderRadius.circular(26),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: sky.track,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child:
+                    _themeIcon('Світла тема', Icons.light_mode_rounded, 'light'),
               ),
-              child: Row(
-                children: [
-                  _themeIcon('Світла тема', Icons.light_mode_rounded, 'light'),
-                  _themeIcon('Темна тема', Icons.dark_mode_rounded, 'dark'),
-                ],
+              Expanded(
+                child: _themeIcon('Темна тема', Icons.dark_mode_rounded, 'dark'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
+      ]);
 
+  /// Яка тема на екрані просто зараз.
+  String get _shown => sky.brightness == Brightness.light ? 'light' : 'dark';
+
+  /// Вибрана вручну тема зафарбована повністю, а поточна автоматична лише злегка.
   Widget _themeIcon(String label, IconData icon, String value) {
     final on = prefs.theme == value;
+    final live = prefs.theme == 'auto' && _shown == value;
     return Semantics(
-      selected: on,
+      selected: on || live,
       child: IconButton(
         tooltip: label,
-        onPressed: () => _set(() => prefs.theme = on ? 'auto' : value),
+        onPressed: () => _set(() => prefs.theme = value),
         style: IconButton.styleFrom(
-          backgroundColor: on ? sky.ink : Colors.transparent,
-          foregroundColor: on ? sky.bg : sky.muted,
-          fixedSize: const Size(44, 44),
+          backgroundColor: on
+              ? sky.ink
+              : live
+                  ? sky.surface
+                  : Colors.transparent,
+          foregroundColor: on
+              ? sky.bg
+              : live
+                  ? sky.ink
+                  : sky.muted,
+          fixedSize: const Size.fromHeight(44),
         ),
         icon: Icon(icon, size: 22),
       ),
