@@ -1,0 +1,29 @@
+name: doba
+description: Doba - планувальник доби у вигляді кола.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Golos Text
+      fonts:
+        - asset: fonts/GolosText-500.ttf
+          weight: 500
+        - asset: fonts/GolosText-600.ttf
+          weight: 600
+        - asset: fonts/GolosText-700.ttf
+          weight: 700
+        - asset: fonts/GolosText-800.ttf
+          weight: 800
+    - family: Unbounded
+      fonts:
+        - asset: fonts/Unbounded-500.ttf
+          weight: 500
