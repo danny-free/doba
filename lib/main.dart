@@ -132,6 +132,19 @@ extension type _Box(JSObject _) implements JSObject {
   external void setItem(String key, String value);
 }
 
+// Фарбує смугу з годинником телефона в колір верху екрана.
+// Функція живе у web/index.html; у DartPad її немає, тоді нічого не робимо.
+@JS('dobaTint')
+external JSFunction? get _tintFn;
+String? _tinted;
+void tint(BuildContext context, Color c) {
+  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  final hex = '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+  if (hex == _tinted) return;
+  _tinted = hex;
+  _tintFn?.callAsFunction(null, hex.toJS);
+}
+
 const List<String> kTemplates = ['Будній', 'Вихідний', 'Свій'];
 
 class Store {
@@ -894,6 +907,7 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     MediaQuery.platformBrightnessOf(context);
     final sky = Sky.of(now);
+    tint(context, heaven.top);
     return Theme(
       data: themeFor(sky),
       child: Scaffold(
@@ -1696,6 +1710,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     // Підписка на зміну теми телефона.
     MediaQuery.platformBrightnessOf(context);
+    tint(context, sky.bg);
     return Theme(
       data: themeFor(sky),
       child: Scaffold(

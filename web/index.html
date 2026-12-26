@@ -5,8 +5,7 @@
   <meta charset="UTF-8">
   <title>Doba</title>
   <meta name="description" content="Планувальник доби у вигляді кола">
-  <meta name="theme-color" content="#8FC1DA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0B1D2A" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#7FBBD6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,9 +14,17 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.json">
   <style>
-    html, body { height: 100%; margin: 0; background: #8FC1DA; }
-    @media (prefers-color-scheme: dark) { html, body { background: #0B1D2A; } }
+    html, body { height: 100%; margin: 0; background: var(--sky, #7FBBD6); }
   </style>
+  <script>
+    // Колір смуги з годинником телефона: такий самий, як верх екрана в додатку.
+    window.dobaTint = (c) => {
+      document.querySelector('meta[name=theme-color]').content = c;
+      document.documentElement.style.setProperty('--sky', c);
+      try { localStorage.setItem('doba_tint', c); } catch (e) {}
+    };
+    try { const c = localStorage.getItem('doba_tint'); if (c) dobaTint(c); } catch (e) {}
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
